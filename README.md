@@ -16,15 +16,16 @@ kitae1645 조직에서 실제로 돌리는 프로젝트를 운영하면서 만�
 | 01 | [Actions 로그에서 Windows 명령 출력이 `?????`로 깨짐](docs/01-windows-cp949-mojibake.md) | 문자 인코딩 — 바이트와 텍스트의 경계 | mafia42_test | #121 |
 | 02 | [SYSTEM 계정 배포가 스크립트 실행 전에 거부됨](docs/02-windows-system-executionpolicy.md) | 권한 주체와 실행 정책의 범위 | maple_megaphone | #2 |
 | 03 | [동시 실행한 런처가 업데이터 임시 파일에서 충돌](docs/03-windows-updater-race.md) | 경쟁 상태, check-then-act, 상호배제 | mafia42_test | #153 |
-| 04 | [macOS에서만 TLS 검증 테스트가 실패](docs/04-libressl-openssl-portability.md) | "같은 이름, 다른 구현" — CLI 호환성 | nara-bid-predictor | #118 |
+| 04 | [macOS에서만 TLS 검증 테스트가 실패](docs/04-libressl-openssl-portability.md) | "같은 이름, 다른 구현" — CLI 호환성 (개발 환경) | nara-bid-predictor | #118 |
 | 05 | [CI가 구 Alembic 리비전을 검사해 마이그레이션마다 깨짐](docs/05-ci-postgres-alembic-drift.md) | 스키마 이력의 선형성, 계약 테스트 | nara-bid-predictor | #158 |
 | 06 | [공공 API의 값 하나가 수집 배치 전체를 죽임](docs/06-dirty-api-payload-batch.md) | 장애 격리 — 배치 원자성 vs 부분 성공 | nara-bid-predictor | #141 |
 | 07 | [실제로 연결된 채널이 "연결 끊김"으로 표시됨](docs/07-websocket-channel-refcount.md) | 공유 상태, 참조 카운팅, 낡은 식별자 | mafia42_test | #130 |
 | 08 | [iPhone Safari에서만 가입 캡차가 멈춤](docs/08-turnstile-ios-safari.md) | 제3자 스크립트 계약 불신, 서버측 검증 | mafia42_test | #148 |
 | 09 | [브라우저에서만 버튼이 조용히 실패 (`ERR_BLOCKED_BY_CLIENT`)](docs/09-brave-shields-path.md) | 경로 문자열이 필터 시그니처가 되는 경우 | tagVault | #1 |
-| 10 | [배포가 반영되지 않고, 실시간 피드가 멈추고, 사이트가 501](docs/10-cloudflare-cache-stream-method.md) | 캐시 계층·프록시 버퍼링·미지원 메서드 | mafia42_test | `eaa915f` `cdd7916` `407e669` |
+| 10 | [배포가 반영되지 않고, 실시간 피드가 멈추고, 사이트가 501](docs/10-cloudflare-cache-stream-method.md) | 캐시 계층·프록시 버퍼링·미지원 메서드 | mafia42_test | `eaa915f` `93cc2a5` `cdd7916` `407e669` |
 | 11 | [Dependabot PR 9건이 전부 같은 이유로 실패](docs/11-main-audit-gate-blocks-dependabot.md) | 전이 의존성 하한, 값이 아닌 불변식을 고정하는 테스트 | nara-bid-predictor | #180 |
 | 12 | ["전체 결과 CSV"가 늘 500행에서 끊김](docs/12-archive-csv-silent-500-cap.md) | 조용한 인자 절삭, 스냅샷 일관성, 완성 후 응답 | mafia42_test | #168 |
+| 13 | [레이아웃을 고쳐 배포할 때마다 화면이 다시 깨짐](docs/13-pwa-mixed-version-layout.md) | 캐시 단위와 릴리스 일관성, 서비스 워커 갱신 경로 | brawl_kr | #12 #14 |
 
 ## 여러 케이스에서 반복된 것
 
@@ -35,6 +36,7 @@ kitae1645 조직에서 실제로 돌리는 프로젝트를 운영하면서 만�
 5. **보안 우회 경로를 만들면 서버가 다시 검증한다.** 클라이언트가 "이 브라우저는 캡차 못 함"이라고 주장하는 구조(08)는 서버측 UA 재검증 + 별도 한도 없이는 그냥 구멍입니다.
 6. **잘렸는데 성공처럼 보이는 경로를 없앤다.** CSV가 500행에서 끊기고도 HTTP 200이었던 장애(12)는 오류 대신 조용히 값을 깎은 방어 코드에서 시작됐고, 행 수를 세지 않는 테스트 때문에 3개월 넘게 남았습니다. 상한은 초과 시 드러나게 하고, 응답은 완성된 뒤에만 성공으로 보내고, 테스트는 형식이 아니라 개수를 셉니다.
 7. **"아무도 안 바꿨는데 빨개진" 것은 기준선을 먼저 돌린다.** 감사 게이트(11), 외부 API 응답(06), 프록시 기본값(10)은 우리 코드 변경 없이도 결과가 바뀝니다. 모든 PR이 같은 곳에서 실패하면 PR보다 `main`을 의심합니다.
+8. **캐시는 파일이 아니라 릴리스 단위로 생각한다.** 헤더가 없어 옛 파일이 남거나(10), 파일마다 따로 캐시돼 서로 다른 릴리스의 HTML·CSS·JS가 섞이면(13) "배포했다"와 "사용자가 새 화면을 본다" 사이가 끊깁니다. 함께 동작하는 파일은 같은 버전으로 묶고, 그 입구(HTML)와 서비스 워커 자신은 캐시에서 꺼내지 않습니다.
 
 ## 작성 규칙
 
